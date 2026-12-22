@@ -3,41 +3,41 @@
 ## Information
 
 - Lab: [Valenfind](https://tryhackme.com/room/lafb2026e10)
-- Catagory: Web
+- Category: Web
 - Difficulty: Medium
 - Description:
 ```text
 My Dearest Hacker,
 
-There’s this new dating app called “Valenfind” that just popped up out of nowhere. I hear the creator only learned to code this year; surely this must be vibe-coded. Can you exploit it?
+There's this new dating app called "Valenfind" that just popped up out of nowhere. I hear the creator only learned to code this year; surely this must be vibe-coded. Can you exploit it?
 
 You can access it here: http://MACHINE_IP:5000
 ```
 
 ## Solution
 
-Truy cập vào trang web và đăng kí một tài khoản, đến bước hoàn thiện profile, tôi thử với payload `<h1>Ahihi</h1>` để kiểm tra xem web có bị `HTML Injection` không
+I went to the website and registered an account. When filling out the profile, I tried the payload `<h1>Ahihi</h1>` to check if the site was vulnerable to `HTML Injection`.
 
 ![alt text](./images/1.png)
 
-Trang web có vẻ không bị `HTML Injection`
+The site doesn't seem vulnerable to `HTML Injection`.
 
 ![alt text](./images/2.png)
 
-Quay lại với User Profile, tôi thử xem một profile bất kì đồng thời cho request đi qua Burpsuite
+Back on the User Profile page, I opened a random profile and passed the request through Burp Suite.
 
 ![alt text](./images/3.png)
 
-Tôi để ý đến traffic sau
+I noticed the following traffic:
 
 ![alt text](./images/image.png)
 
-Ta có thể thấy phần query parameter sau rất đáng để thử
+I saw this query parameter, which looked worth testing:
 ```http
 ?layout=theme_classic.html
 ```
 
-Tôi đưa request sang Burp Repeater và thử với payload:
+I sent the request to Burp Repeater and tried this payload:
 
 ```http
 ?layout=/etc/passwd
@@ -45,11 +45,11 @@ Tôi đưa request sang Burp Repeater và thử với payload:
 
 ![alt text](./images/image-1.png)
 
-Rất tuyệt vời, như vậy ta đã xác định trang web có tồn tại `Path Traversal`
+It worked — this confirmed the site has a `Path Traversal` vulnerability.
 
-Và dựa vào request trả về, ta biết được rằng backend dùng Python, rất có thể là Flask
+Based on the response, I could also tell the backend is Python, likely Flask.
 
-Tiếp đến tôi lợi dụng lỗ hổng trên để xem process đang xử lí hiện tại
+Next, I used this bug to look at the currently running process:
 
 ```http
 ?layout=/proc/self/cmdline
@@ -57,22 +57,22 @@ Tiếp đến tôi lợi dụng lỗ hổng trên để xem process đang xử l
 
 ![](./images/image-2.png)
 
-Và tuyệt vời, ta có kết quả trong response
+The response gave me:
 
 ```http
 /usr/bin/python3/opt/Valenfind/app.py
 ```
 
-Tôi sẽ tiếp tục khai thác với
+So I went on to try:
 ```http
 /opt/Valenfind/app.py
 ```
 
 ![alt text](./images/image-3.png)
 
-Và như mọng đợi, tôi có được source code của app.py
+As expected, I got the source code of app.py.
 
-Trong source code này, tôi có thể thấy một số thông tin vô cùng giá trị
+Inside this source code, I found some very valuable information:
 
 ![alt text](./images/image-4.png)
 
@@ -82,9 +82,9 @@ ADMIN_API_KEY = "CUPID_MASTER_KEY_2024_XOXO"
 
 ![alt text](./images/image-5.png)
 
-Có endpoint `/api/admin/export_db` và header `X-Valentine-Token`
+There's an endpoint `/api/admin/export_db` and a header `X-Valentine-Token`.
 
-Từ những thông tin trên, tôi sẽ truy cập vào endpoint đó với API key của admin
+Using this information, I accessed that endpoint with the admin's API key.
 
 ![alt text](./images/image-6.png)
 
